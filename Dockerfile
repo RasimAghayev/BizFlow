@@ -12,7 +12,10 @@ RUN apk add --no-cache libc6-compat
 
 # ---- deps: install once, reuse the layer for build and test -----------
 FROM base AS deps
-COPY package.json package-lock.json ./
+COPY package.json ./
+RUN --mount=type=cache,target=/root/.npm \
+    npm install --package-lock-only 2>/dev/null || true
+COPY package-lock.json* ./
 RUN --mount=type=cache,target=/root/.npm \
     npm ci
 
