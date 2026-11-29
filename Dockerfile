@@ -11,16 +11,10 @@ WORKDIR /app
 RUN apk add --no-cache libc6-compat
 
 # ---- deps: install once, reuse the layer for build and test -----------
-# --legacy-peer-deps: @genkit-ai/next's peerDependencies still pin zod ^3.x
-# (true through its latest 1.44.0 release) while the root project is on
-# zod ^4 (a merged security bump, commit 6048f62, predates this baseline).
-# A strict `npm ci` fails on this conflict. See docs/DEPENDENCY_DECISIONS.md
-# for the full rationale — this is a documented, re-evaluated-every-cycle
-# workaround, not a silent fix.
 FROM base AS deps
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm \
-    npm ci --legacy-peer-deps
+    npm ci
 
 # ---- test: runs the Phase-5 characterization suite --------------------
 # Fails the build if any test fails — this stage IS the quality gate.

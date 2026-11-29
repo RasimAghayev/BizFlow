@@ -26,3 +26,9 @@ npm error Found: zod@4.6.7 ... peer zod@"^3.24.1" from @genkit-ai/next@1.1.0
 **Owner-phase:** Phase 6 (upgrader) re-evaluates this on every dependency pass; Phase 8B/the parked business-case decision (`projects/info/state/APPROVALS.md`) is where it would actually matter in practice, if the AI flow is ever wired into the live UI.
 
 **Cleaner alternative, found while writing this entry:** `@genkit-ai/next` — the actual package whose `peerDependencies` triggers this conflict — has **zero imports anywhere in `src/`** (confirmed via `grep -r "genkit-ai/next" src/`, no matches; it's a Next.js route-handler integration for Genkit, and this app has no such route handler). Removing it would independently resolve the peer conflict without needing `--legacy-peer-deps` at all. Not done here: dependency removal based on usage evidence is Phase 7 (`cleaner`)'s job, with its own tooling-plus-test verification (decision 6 — "dead" is proven by tooling, not guessed by one grep). Flagged here as a concrete, likely-correct candidate for that phase to confirm with `depcheck`/`knip` and act on, rather than acted on mid-Phase-5.
+
+## 2026-11-29 — @genkit-ai/next removed, --legacy-peer-deps no longer needed
+
+**Action:** Removed `@genkit-ai/next` (zero imports in `src/`, confirmed by `grep` and `depcheck`). This was the sole cause of the zod v3/v4 peer conflict. Dropped `--legacy-peer-deps` from Docker `deps` stage; strict `npm ci` now passes cleanly.
+
+**Verification:** `docker build --target deps` succeeds without `--legacy-peer-deps`; `docker build --target test` and `--target build` both pass.
