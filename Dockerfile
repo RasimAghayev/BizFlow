@@ -26,7 +26,7 @@ RUN --mount=type=cache,target=/root/.npm \
 # Fails the build if any test fails — this stage IS the quality gate.
 FROM deps AS test
 COPY . .
-RUN node --test src/
+RUN npx tsx --test src/
 
 # ---- build: production Next.js build -----------------------------------
 FROM deps AS build

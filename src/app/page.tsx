@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import {Calendar} from '@/components/ui/calendar';
 import {Card, CardContent, CardDescription, CardHeader, CardTitle} from '@/components/ui/card';
 import {Input} from '@/components/ui/input';
@@ -24,7 +25,7 @@ import {Textarea} from '@/components/ui/textarea';
 import {useEffect, useState} from 'react';
 import {LucideIcon} from 'lucide-react';
 import {BarChart, Calendar as CalendarIcon, LayoutDashboard, ListChecks, Wallet} from 'lucide-react';
-import {getAppointments} from '@/services/calendar';
+import {getAppointments, type Appointment} from '@/services/calendar';
 
 const navigationItems = [
   {
@@ -50,7 +51,7 @@ const navigationItems = [
 ];
 
 export default function Home() {
-  const [appointments, setAppointments] = useState([]);
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
 
   useEffect(() => {
     async function loadAppointments() {
@@ -75,9 +76,11 @@ export default function Home() {
             <SidebarMenu>
               {navigationItems.map(item => (
                 <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton href={item.href} className="gap-2">
-                    <item.icon className="h-4 w-4" />
-                    {item.title}
+                  <SidebarMenuButton asChild className="gap-2">
+                    <Link href={item.href}>
+                      <item.icon className="h-4 w-4" />
+                      {item.title}
+                    </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
