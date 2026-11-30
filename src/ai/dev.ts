@@ -1,1 +1,4 @@
-import '@/ai/flows/suggest-transaction-category.ts';
+import './flows/categorize-transaction';
+import { ai } from './ai-instance';
+
+export default ai;

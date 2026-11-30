@@ -12,6 +12,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from '@/hooks/use-toast';
 import { Sparkles, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { suggestCategory } from '@/app/actions/ai';
+import { createTransaction } from '@/app/actions/transactions';
 
 const transactionSchema = z.object({
   date: z.string().min(1, 'Date is required'),
@@ -23,34 +25,31 @@ const transactionSchema = z.object({
 type TransactionFormData = z.input<typeof transactionSchema>;
 
 const revenueCategories = [
-  'Sales',
-  'Services',
-  'Consulting',
-  'Products',
-  'Subscriptions',
-  'Affiliate',
-  'Other Revenue',
+  { value: 'salary', label: 'Salary' },
+  { value: 'freelance', label: 'Freelance' },
+  { value: 'investment', label: 'Investment' },
+  { value: 'other_income', label: 'Other Income' },
 ];
 
 const expenseCategories = [
-  'Office Supplies',
-  'Software',
-  'Marketing',
-  'Travel',
-  'Meals',
-  'Utilities',
-  'Rent',
-  'Insurance',
-  'Professional Services',
-  'Other Expense',
+  { value: 'housing', label: 'Housing' },
+  { value: 'food', label: 'Food' },
+  { value: 'transportation', label: 'Transportation' },
+  { value: 'utilities', label: 'Utilities' },
+  { value: 'entertainment', label: 'Entertainment' },
+  { value: 'healthcare', label: 'Healthcare' },
+  { value: 'shopping', label: 'Shopping' },
+  { value: 'education', label: 'Education' },
+  { value: 'other_expense', label: 'Other Expense' },
 ];
 
 interface TransactionFormProps {
   type: 'revenue' | 'expense';
+  userId: string;
   onSuccess?: () => void;
 }
 
-export function TransactionForm({ type, onSuccess }: TransactionFormProps) {
+export function TransactionForm({ type, userId, onSuccess }: TransactionFormProps) {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isAISuggesting, setIsAISuggesting] = useState(false);
@@ -70,28 +69,34 @@ export function TransactionForm({ type, onSuccess }: TransactionFormProps) {
   const onSubmit = async (data: TransactionFormData) => {
     setIsSubmitting(true);
     try {
-      // TODO: Call Server Action to create transaction
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      
       const amount = parseFloat(data.amount);
       
+      await createTransaction(userId, {
+        type: type === 'revenue' ? 'income' : 'expense',
+        category: data.category as any,
+        amount,
+        description: data.description,
+        date: data.date,
+      });
+
       toast({
         title: 'Success',
         description: `${type.charAt(0).toUpperCase() + type.slice(1)} logged successfully`,
       });
-      
+
       form.reset({
         date: new Date().toISOString().split('T')[0],
         amount: '',
         description: '',
         category: '',
       });
-      
+
       onSuccess?.();
     } catch (error) {
+      const message = error instanceof Error ? error.message : `Failed to log ${type}. Please try again.`;
       toast({
         title: 'Error',
-        description: `Failed to log ${type}. Please try again.`,
+        description: message,
         variant: 'destructive',
       });
     } finally {
@@ -101,6 +106,9 @@ export function TransactionForm({ type, onSuccess }: TransactionFormProps) {
 
   const handleAISuggest = async () => {
     const description = form.getValues('description');
+    const amountStr = form.getValues('amount');
+    const amount = amountStr ? parseFloat(amountStr) : 0;
+    
     if (!description) {
       toast({
         title: 'Error',
@@ -109,22 +117,31 @@ export function TransactionForm({ type, onSuccess }: TransactionFormProps) {
       });
       return;
     }
+    if (!amount || amount <= 0) {
+      toast({
+        title: 'Error',
+        description: 'Please enter an amount first',
+        variant: 'destructive',
+      });
+      return;
+    }
 
     setIsAISuggesting(true);
     try {
-      // TODO: Call Server Action for AI categorization
-      // const result = await suggestCategory({ description });
-      // form.setValue('category', result.category);
-      
-      // Mock AI suggestion for now
-      await new Promise((resolve) => setTimeout(resolve, 1500));
-      const suggestedCategory = type === 'revenue' ? 'Services' : 'Software';
-      form.setValue('category', suggestedCategory);
-      
-      toast({
-        title: 'AI Suggestion',
-        description: `Suggested category: ${suggestedCategory}`,
-      });
+      const result = await suggestCategory(description, amount);
+      if (result) {
+        form.setValue('category', result.category);
+        toast({
+          title: 'AI Suggestion',
+          description: `Suggested: ${result.category} (${Math.round(result.confidence * 100)}% confidence)`,
+        });
+      } else {
+        toast({
+          title: 'Error',
+          description: 'Failed to get AI suggestion',
+          variant: 'destructive',
+        });
+      }
     } catch (error) {
       toast({
         title: 'Error',
@@ -194,8 +211,8 @@ export function TransactionForm({ type, onSuccess }: TransactionFormProps) {
             </SelectTrigger>
             <SelectContent>
               {categories.map((category) => (
-                <SelectItem key={category} value={category}>
-                  {category}
+                <SelectItem key={category.value} value={category.value}>
+                  {category.label}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -205,7 +222,7 @@ export function TransactionForm({ type, onSuccess }: TransactionFormProps) {
             variant="outline"
             size="icon"
             onClick={handleAISuggest}
-            disabled={isAISuggesting || !form.getValues('description')}
+            disabled={isAISuggesting || !form.getValues('description') || !form.getValues('amount')}
             aria-label="Get AI category suggestion"
           >
             {isAISuggesting ? (

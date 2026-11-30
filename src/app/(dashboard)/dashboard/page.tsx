@@ -5,37 +5,50 @@ import { TransactionForm } from '@/components/forms/TransactionForm';
 import { CalendarComponent } from '@/components/calendar/CalendarComponent';
 import { Wallet, TrendingUp, TrendingDown, Calendar as CalendarIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { getTransactionStats, getMonthlyRevenueData } from '@/app/actions/transactions';
 
-const stats = [
+const MOCK_USER_ID = '00000000-0000-0000-0000-000000000001';
+
+async function getDashboardData() {
+  const now = new Date();
+  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const startDate = startOfMonth.toISOString().split('T')[0];
+
+  const [stats, appointments, monthlyData] = await Promise.all([
+    getTransactionStats(MOCK_USER_ID, startDate),
+    getAppointments(now, new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000)),
+    getMonthlyRevenueData(MOCK_USER_ID, 12),
+  ]);
+
+  return { stats, appointments, monthlyData };
+}
+
+const statCards = [
   {
     title: 'Total Revenue',
-    value: '$12,345.67',
-    change: '+12.5%',
+    change: 'This month',
     changeType: 'increase' as const,
     icon: Wallet,
   },
   {
     title: 'Total Expenses',
-    value: '$8,234.12',
-    change: '-3.2%',
+    change: 'This month',
     changeType: 'decrease' as const,
     icon: TrendingDown,
   },
   {
     title: 'Net Profit',
-    value: '$4,111.55',
-    change: '+22.1%',
+    change: 'This month',
     changeType: 'increase' as const,
     icon: TrendingUp,
   },
   {
     title: 'Upcoming Appointments',
-    value: '5',
-    change: 'This week',
+    change: 'Next 30 days',
     changeType: 'neutral' as const,
     icon: CalendarIcon,
   },
-];
+] as const;
 
 function StatCard({ title, value, change, changeType, icon: Icon }: {
   title: string;
@@ -75,18 +88,21 @@ function StatCard({ title, value, change, changeType, icon: Icon }: {
 }
 
 export default async function DashboardPage() {
-  const now = new Date();
-  const future = new Date();
-  future.setDate(now.getDate() + 30);
-  const appointments = await getAppointments(now, future);
+  const { stats, appointments, monthlyData } = await getDashboardData();
 
   return (
     <div className="space-y-6">
       {/* Stats Grid */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {stats.map((stat) => (
-          <StatCard key={stat.title} {...stat} />
-        ))}
+        {statCards.map((stat, index) => {
+          const valueMap = [
+            `$${stats.totalIncome.toLocaleString()}`,
+            `$${stats.totalExpense.toLocaleString()}`,
+            `$${stats.balance.toLocaleString()}`,
+            `${appointments.length}`,
+          ];
+          return <StatCard key={stat.title} {...stat} value={valueMap[index]} />;
+        })}
       </div>
 
       {/* Charts & Forms */}
@@ -98,7 +114,7 @@ export default async function DashboardPage() {
               <CardDescription>Monthly revenue trend</CardDescription>
             </CardHeader>
             <CardContent>
-              <RevenueChart />
+              <RevenueChart data={monthlyData} />
             </CardContent>
           </Card>
         </div>
@@ -110,7 +126,7 @@ export default async function DashboardPage() {
               <CardDescription>Record your income transactions</CardDescription>
             </CardHeader>
             <CardContent>
-              <TransactionForm type="revenue" />
+              <TransactionForm type="revenue" userId={MOCK_USER_ID} />
             </CardContent>
           </Card>
 
@@ -120,7 +136,7 @@ export default async function DashboardPage() {
               <CardDescription>Record your expense transactions</CardDescription>
             </CardHeader>
             <CardContent>
-              <TransactionForm type="expense" />
+              <TransactionForm type="expense" userId={MOCK_USER_ID} />
             </CardContent>
           </Card>
         </div>

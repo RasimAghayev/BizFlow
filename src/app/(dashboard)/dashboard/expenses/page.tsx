@@ -7,20 +7,35 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { getTransactions } from '@/app/actions/transactions';
 
-const expenseData = [
-  { id: '1', date: '2026-01-14', description: 'Office Rent', category: 'Rent', amount: 2000.00 },
-  { id: '2', date: '2026-01-12', description: 'Software Subscriptions', category: 'Software', amount: 299.00 },
-  { id: '3', date: '2026-01-08', description: 'Marketing Ads', category: 'Marketing', amount: 500.00 },
-  { id: '4', date: '2026-01-03', description: 'Office Supplies', category: 'Office Supplies', amount: 150.75 },
-];
+const MOCK_USER_ID = '00000000-0000-0000-0000-000000000001';
 
 export const metadata = {
   title: 'Expenses',
   description: 'Track and manage your expenses',
 };
 
-export default function ExpensesPage() {
+async function getExpenseData() {
+  const now = new Date();
+  const startOfYear = new Date(now.getFullYear(), 0, 1);
+  const startDate = startOfYear.toISOString().split('T')[0];
+
+  const transactions = await getTransactions(MOCK_USER_ID, startDate);
+  return transactions
+    .filter(t => t.type === 'expense')
+    .map(t => ({
+      id: t.id,
+      date: t.date.toISOString().split('T')[0],
+      description: t.description || '',
+      category: t.category,
+      amount: Number(t.amount),
+    }));
+}
+
+export default async function ExpensesPage() {
+  const expenseData = await getExpenseData();
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -42,7 +57,7 @@ export default function ExpensesPage() {
           <CardDescription>Record a new expense transaction</CardDescription>
         </CardHeader>
         <CardContent>
-          <TransactionForm type="expense" />
+          <TransactionForm type="expense" userId={MOCK_USER_ID} />
         </CardContent>
       </Card>
 
@@ -61,12 +76,15 @@ export default function ExpensesPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Categories</SelectItem>
-                <SelectItem value="Rent">Rent</SelectItem>
-                <SelectItem value="Software">Software</SelectItem>
-                <SelectItem value="Marketing">Marketing</SelectItem>
-                <SelectItem value="Office Supplies">Office Supplies</SelectItem>
-                <SelectItem value="Travel">Travel</SelectItem>
-                <SelectItem value="Meals">Meals</SelectItem>
+                <SelectItem value="housing">Housing</SelectItem>
+                <SelectItem value="food">Food</SelectItem>
+                <SelectItem value="transportation">Transportation</SelectItem>
+                <SelectItem value="utilities">Utilities</SelectItem>
+                <SelectItem value="entertainment">Entertainment</SelectItem>
+                <SelectItem value="healthcare">Healthcare</SelectItem>
+                <SelectItem value="shopping">Shopping</SelectItem>
+                <SelectItem value="education">Education</SelectItem>
+                <SelectItem value="other_expense">Other Expense</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -102,6 +120,13 @@ export default function ExpensesPage() {
                   </TableCell>
                 </TableRow>
               ))}
+              {expenseData.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+                    No expense transactions yet
+                  </TableCell>
+                </TableRow>
+              )}
             </TableBody>
           </Table>
         </CardContent>

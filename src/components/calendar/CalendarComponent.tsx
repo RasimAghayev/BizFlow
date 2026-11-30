@@ -2,9 +2,8 @@
 
 import { Calendar } from '@/components/ui/calendar';
 import { Card, CardContent } from '@/components/ui/card';
-import { Appointment } from '@/services/calendar';
 import { cn } from '@/lib/utils';
-import { MoreHorizontal, Edit, Trash2, Plus } from 'lucide-react';
+import { MoreHorizontal, Edit, Trash2, Plus, Loader2 } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,23 +15,79 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { useState } from 'react';
 import { format, addDays, isSameDay } from 'date-fns';
+import { useToast } from '@/hooks/use-toast';
+import { createAppointment, updateAppointment, deleteAppointment } from '@/app/actions/appointments';
+
+interface Appointment {
+  id: string;
+  title: string;
+  description: string | null;
+  startTime: Date | string;
+  endTime: Date | string;
+  allDay: boolean;
+}
 
 interface CalendarComponentProps {
   appointments: Appointment[];
+  userId: string;
 }
 
-export function CalendarComponent({ appointments }: CalendarComponentProps) {
+export function CalendarComponent({ appointments, userId }: CalendarComponentProps) {
+  const { toast } = useToast();
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingAppointment, setEditingAppointment] = useState<Appointment | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isDeleting, setIsDeleting] = useState<string | null>(null);
 
   const getAppointmentsForDate = (date: Date) => {
-    return appointments.filter((apt) => isSameDay(new Date(apt.start), date));
+    return appointments.filter((apt) => isSameDay(new Date(apt.startTime), date));
   };
 
   const dayAppointments = selectedDate ? getAppointmentsForDate(selectedDate) : [];
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    try {
+      const formData = new FormData(e.currentTarget);
+      const title = formData.get('title') as string;
+      const description = formData.get('description') as string;
+      const startTime = formData.get('startTime') as string;
+      const endTime = formData.get('endTime') as string;
+
+      if (editingAppointment) {
+        await updateAppointment(editingAppointment.id, userId, { title, description, startTime, endTime });
+        toast({ title: 'Success', description: 'Appointment updated' });
+      } else {
+        await createAppointment(userId, { title, description, startTime, endTime, allDay: false });
+        toast({ title: 'Success', description: 'Appointment created' });
+      }
+      setDialogOpen(false);
+      setEditingAppointment(null);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to save appointment';
+      toast({ title: 'Error', description: message, variant: 'destructive' });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    setIsDeleting(id);
+    try {
+      await deleteAppointment(id, userId);
+      toast({ title: 'Success', description: 'Appointment deleted' });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to delete appointment';
+      toast({ title: 'Error', description: message, variant: 'destructive' });
+    } finally {
+      setIsDeleting(null);
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -73,9 +128,12 @@ export function CalendarComponent({ appointments }: CalendarComponentProps) {
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex-1 min-w-0">
                       <p className="font-medium truncate">{appointment.title}</p>
+                      {appointment.description && (
+                        <p className="text-sm text-muted-foreground truncate">{appointment.description}</p>
+                      )}
                       <p className="text-sm text-muted-foreground">
-                        {format(new Date(appointment.start), 'h:mm a')} -{' '}
-                        {format(new Date(appointment.end), 'h:mm a')}
+                        {format(new Date(appointment.startTime), 'h:mm a')} -{' '}
+                        {format(new Date(appointment.endTime), 'h:mm a')}
                       </p>
                     </div>
                     <DropdownMenu>
@@ -90,8 +148,16 @@ export function CalendarComponent({ appointments }: CalendarComponentProps) {
                           Edit
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem className="text-destructive" onClick={() => {}}>
-                          <Trash2 className="h-4 w-4 mr-2" />
+                        <DropdownMenuItem 
+                          className="text-destructive" 
+                          onClick={() => handleDelete(appointment.id)}
+                          disabled={isDeleting === appointment.id}
+                        >
+                          {isDeleting === appointment.id ? (
+                            <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                          ) : (
+                            <Trash2 className="h-4 w-4 mr-2" />
+                          )}
                           Delete
                         </DropdownMenuItem>
                       </DropdownMenuContent>
@@ -119,39 +185,59 @@ export function CalendarComponent({ appointments }: CalendarComponentProps) {
           <DialogHeader>
             <DialogTitle>{editingAppointment ? 'Edit Appointment' : 'New Appointment'}</DialogTitle>
           </DialogHeader>
-          <form className="space-y-4 px-6 pb-4" onSubmit={(e) => { e.preventDefault(); setDialogOpen(false); }}>
+          <form onSubmit={handleSubmit} className="space-y-4 px-6 pb-4">
             <div>
               <Label htmlFor="title">Title</Label>
               <Input
                 id="title"
+                name="title"
                 defaultValue={editingAppointment?.title || ''}
                 placeholder="Meeting title"
                 required
               />
             </div>
+            <div>
+              <Label htmlFor="description">Description</Label>
+              <Textarea
+                id="description"
+                name="description"
+                defaultValue={editingAppointment?.description || ''}
+                placeholder="Optional description"
+                rows={3}
+              />
+            </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <Label htmlFor="start">Start</Label>
+                <Label htmlFor="startTime">Start</Label>
                 <Input
-                  id="start"
+                  id="startTime"
+                  name="startTime"
                   type="datetime-local"
-                  defaultValue={editingAppointment ? format(new Date(editingAppointment.start), "yyyy-MM-dd'T'HH:mm") : format(new Date(), "yyyy-MM-dd'T'HH:mm")}
+                  defaultValue={editingAppointment ? format(new Date(editingAppointment.startTime), "yyyy-MM-dd'T'HH:mm") : format(new Date(), "yyyy-MM-dd'T'HH:mm")}
                   required
                 />
               </div>
               <div>
-                <Label htmlFor="end">End</Label>
+                <Label htmlFor="endTime">End</Label>
                 <Input
-                  id="end"
+                  id="endTime"
+                  name="endTime"
                   type="datetime-local"
-                  defaultValue={editingAppointment ? format(new Date(editingAppointment.end), "yyyy-MM-dd'T'HH:mm") : format(addDays(new Date(), 1), "yyyy-MM-dd'T'HH:mm")}
+                  defaultValue={editingAppointment ? format(new Date(editingAppointment.endTime), "yyyy-MM-dd'T'HH:mm") : format(addDays(new Date(), 1), "yyyy-MM-dd'T'HH:mm")}
                   required
                 />
               </div>
             </div>
             <DialogFooter>
-              <Button type="submit" className="w-full sm:w-auto">
-                {editingAppointment ? 'Save Changes' : 'Create Appointment'}
+              <Button type="submit" className="w-full sm:w-auto" disabled={isSubmitting}>
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    Saving...
+                  </>
+                ) : (
+                  editingAppointment ? 'Save Changes' : 'Create Appointment'
+                )}
               </Button>
             </DialogFooter>
           </form>

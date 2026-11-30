@@ -1,8 +1,10 @@
 import { CalendarComponent } from '@/components/calendar/CalendarComponent';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { getAppointments, type Appointment } from '@/services/calendar';
+import { getAppointments, type Appointment } from '@/app/actions/appointments';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+
+const MOCK_USER_ID = '00000000-0000-0000-0000-000000000001';
 
 export const metadata = {
   title: 'Calendar',
@@ -13,7 +15,7 @@ export default async function CalendarPage() {
   const now = new Date();
   const future = new Date();
   future.setMonth(now.getMonth() + 3);
-  const appointments = await getAppointments(now, future);
+  const appointments = await getAppointments(MOCK_USER_ID, now.toISOString(), future.toISOString());
 
   return (
     <div className="space-y-6">
@@ -34,7 +36,7 @@ export default async function CalendarPage() {
           <CardDescription>View and manage your upcoming appointments</CardDescription>
         </CardHeader>
         <CardContent>
-          <CalendarComponent appointments={appointments} />
+          <CalendarComponent appointments={appointments} userId={MOCK_USER_ID} />
         </CardContent>
       </Card>
     </div>

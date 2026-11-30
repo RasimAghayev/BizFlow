@@ -7,20 +7,35 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { getTransactions } from '@/app/actions/transactions';
 
-const revenueData = [
-  { id: '1', date: '2026-01-15', description: 'Website Design Project', category: 'Services', amount: 2500.00 },
-  { id: '2', date: '2026-01-10', description: 'Monthly Subscription', category: 'Subscriptions', amount: 299.00 },
-  { id: '3', date: '2026-01-05', description: 'Product Sales', category: 'Products', amount: 1250.50 },
-  { id: '4', date: '2026-01-02', description: 'Consulting Hours', category: 'Consulting', amount: 1800.00 },
-];
+const MOCK_USER_ID = '00000000-0000-0000-0000-000000000001';
 
 export const metadata = {
   title: 'Revenue',
   description: 'Track and manage your revenue',
 };
 
-export default function RevenuePage() {
+async function getRevenueData() {
+  const now = new Date();
+  const startOfYear = new Date(now.getFullYear(), 0, 1);
+  const startDate = startOfYear.toISOString().split('T')[0];
+
+  const transactions = await getTransactions(MOCK_USER_ID, startDate);
+  return transactions
+    .filter(t => t.type === 'income')
+    .map(t => ({
+      id: t.id,
+      date: t.date.toISOString().split('T')[0],
+      description: t.description || '',
+      category: t.category,
+      amount: Number(t.amount),
+    }));
+}
+
+export default async function RevenuePage() {
+  const revenueData = await getRevenueData();
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -42,7 +57,7 @@ export default function RevenuePage() {
           <CardDescription>Record a new revenue transaction</CardDescription>
         </CardHeader>
         <CardContent>
-          <TransactionForm type="revenue" />
+          <TransactionForm type="revenue" userId={MOCK_USER_ID} />
         </CardContent>
       </Card>
 
@@ -61,10 +76,10 @@ export default function RevenuePage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Categories</SelectItem>
-                <SelectItem value="Services">Services</SelectItem>
-                <SelectItem value="Products">Products</SelectItem>
-                <SelectItem value="Consulting">Consulting</SelectItem>
-                <SelectItem value="Subscriptions">Subscriptions</SelectItem>
+                <SelectItem value="salary">Salary</SelectItem>
+                <SelectItem value="freelance">Freelance</SelectItem>
+                <SelectItem value="investment">Investment</SelectItem>
+                <SelectItem value="other_income">Other Income</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -100,6 +115,13 @@ export default function RevenuePage() {
                   </TableCell>
                 </TableRow>
               ))}
+              {revenueData.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+                    No revenue transactions yet
+                  </TableCell>
+                </TableRow>
+              )}
             </TableBody>
           </Table>
         </CardContent>
