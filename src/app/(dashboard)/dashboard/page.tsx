@@ -1,27 +1,12 @@
+'use client';
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { getAppointments, type Appointment } from '@/services/calendar';
 import { RevenueChart } from '@/components/charts/RevenueChart';
 import { TransactionForm } from '@/components/forms/TransactionForm';
 import { CalendarComponent } from '@/components/calendar/CalendarComponent';
 import { Wallet, TrendingUp, TrendingDown, Calendar as CalendarIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { getTransactionStats, getMonthlyRevenueData } from '@/app/actions/transactions';
-
-const MOCK_USER_ID = '00000000-0000-0000-0000-000000000001';
-
-async function getDashboardData() {
-  const now = new Date();
-  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-  const startDate = startOfMonth.toISOString().split('T')[0];
-
-  const [stats, appointments, monthlyData] = await Promise.all([
-    getTransactionStats(MOCK_USER_ID, startDate),
-    getAppointments(now, new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000)),
-    getMonthlyRevenueData(MOCK_USER_ID, 12),
-  ]);
-
-  return { stats, appointments, monthlyData };
-}
+import { useDashboardData } from '@/hooks/use-dashboard-data';
 
 const statCards = [
   {
@@ -87,8 +72,48 @@ function StatCard({ title, value, change, changeType, icon: Icon }: {
   );
 }
 
-export default async function DashboardPage() {
-  const { stats, appointments, monthlyData } = await getDashboardData();
+export default function DashboardPage() {
+  const { data, loading, error } = useDashboardData();
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          {[...Array(4)].map((_, i) => (
+            <Card key={i}>
+              <CardContent className="h-24 animate-pulse bg-muted" />
+            </Card>
+          ))}
+        </div>
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-7">
+          <div className="col-span-1 md:col-span-2 lg:col-span-4">
+            <Card>
+              <CardContent className="h-64 animate-pulse bg-muted" />
+            </Card>
+          </div>
+          <div className="col-span-1 md:col-span-2 lg:col-span-3 space-y-4">
+            <Card><CardContent className="h-48 animate-pulse bg-muted" /></Card>
+            <Card><CardContent className="h-48 animate-pulse bg-muted" /></Card>
+          </div>
+        </div>
+        <Card><CardContent className="h-48 animate-pulse bg-muted" /></Card>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="text-center py-12">
+        <p className="text-destructive">Error: {error}</p>
+      </div>
+    );
+  }
+
+  if (!data) {
+    return null;
+  }
+
+  const { stats, appointments, monthlyData } = data;
 
   return (
     <div className="space-y-6">
@@ -126,7 +151,7 @@ export default async function DashboardPage() {
               <CardDescription>Record your income transactions</CardDescription>
             </CardHeader>
             <CardContent>
-              <TransactionForm type="revenue" userId={MOCK_USER_ID} />
+              <TransactionForm type="revenue" />
             </CardContent>
           </Card>
 
@@ -136,7 +161,7 @@ export default async function DashboardPage() {
               <CardDescription>Record your expense transactions</CardDescription>
             </CardHeader>
             <CardContent>
-              <TransactionForm type="expense" userId={MOCK_USER_ID} />
+              <TransactionForm type="expense" />
             </CardContent>
           </Card>
         </div>

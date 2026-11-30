@@ -1,12 +1,20 @@
+import { auth } from '@/auth';
+import { redirect } from 'next/navigation';
 import { DashboardSidebar } from '@/components/layout/DashboardSidebar';
 import { DashboardHeader } from '@/components/layout/DashboardHeader';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 
-export default function DashboardLayout({
+export default async function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const session = await auth();
+
+  if (!session) {
+    redirect('/login?callbackUrl=/dashboard');
+  }
+
   return (
     <SidebarProvider>
       <div className="min-h-screen bg-background">

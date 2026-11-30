@@ -1,5 +1,6 @@
 'use client';
 
+import { useSession } from 'next-auth/react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -45,11 +46,11 @@ const expenseCategories = [
 
 interface TransactionFormProps {
   type: 'revenue' | 'expense';
-  userId: string;
   onSuccess?: () => void;
 }
 
-export function TransactionForm({ type, userId, onSuccess }: TransactionFormProps) {
+export function TransactionForm({ type, onSuccess }: TransactionFormProps) {
+  const { data: session } = useSession();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isAISuggesting, setIsAISuggesting] = useState(false);
@@ -67,11 +68,20 @@ export function TransactionForm({ type, userId, onSuccess }: TransactionFormProp
   });
 
   const onSubmit = async (data: TransactionFormData) => {
+    if (!session?.user?.id) {
+      toast({
+        title: 'Error',
+        description: 'Please sign in to log transactions',
+        variant: 'destructive',
+      });
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const amount = parseFloat(data.amount);
       
-      await createTransaction(userId, {
+      await createTransaction(session.user.id, {
         type: type === 'revenue' ? 'income' : 'expense',
         category: data.category as any,
         amount,

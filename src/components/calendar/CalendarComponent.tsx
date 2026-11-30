@@ -1,5 +1,6 @@
 'use client';
 
+import { useSession } from 'next-auth/react';
 import { Calendar } from '@/components/ui/calendar';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
@@ -32,10 +33,10 @@ interface Appointment {
 
 interface CalendarComponentProps {
   appointments: Appointment[];
-  userId: string;
 }
 
-export function CalendarComponent({ appointments, userId }: CalendarComponentProps) {
+export function CalendarComponent({ appointments }: CalendarComponentProps) {
+  const { data: session } = useSession();
   const { toast } = useToast();
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -51,6 +52,11 @@ export function CalendarComponent({ appointments, userId }: CalendarComponentPro
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!session?.user?.id) {
+      toast({ title: 'Error', description: 'Please sign in', variant: 'destructive' });
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const formData = new FormData(e.currentTarget);
@@ -60,10 +66,10 @@ export function CalendarComponent({ appointments, userId }: CalendarComponentPro
       const endTime = formData.get('endTime') as string;
 
       if (editingAppointment) {
-        await updateAppointment(editingAppointment.id, userId, { title, description, startTime, endTime });
+        await updateAppointment(editingAppointment.id, session.user.id, { title, description, startTime, endTime });
         toast({ title: 'Success', description: 'Appointment updated' });
       } else {
-        await createAppointment(userId, { title, description, startTime, endTime, allDay: false });
+        await createAppointment(session.user.id, { title, description, startTime, endTime, allDay: false });
         toast({ title: 'Success', description: 'Appointment created' });
       }
       setDialogOpen(false);
@@ -77,9 +83,14 @@ export function CalendarComponent({ appointments, userId }: CalendarComponentPro
   };
 
   const handleDelete = async (id: string) => {
+    if (!session?.user?.id) {
+      toast({ title: 'Error', description: 'Please sign in', variant: 'destructive' });
+      return;
+    }
+
     setIsDeleting(id);
     try {
-      await deleteAppointment(id, userId);
+      await deleteAppointment(id, session.user.id);
       toast({ title: 'Success', description: 'Appointment deleted' });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to delete appointment';

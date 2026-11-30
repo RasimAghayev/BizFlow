@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { signOut } from 'next-auth/react';
 import { cn } from '@/lib/utils';
 import {
   Sidebar,
@@ -29,9 +30,12 @@ import {
   HelpCircle,
   ChevronLeft,
   ChevronRight,
+  LogOut,
+  User,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { useSession } from 'next-auth/react';
 
 const navigationItems = [
   {
@@ -77,6 +81,7 @@ const secondaryItems = [
 export function DashboardSidebar() {
   const pathname = usePathname();
   const { state } = useSidebar();
+  const { data: session } = useSession();
 
   return (
     <SidebarProvider defaultOpen>
@@ -164,12 +169,46 @@ export function DashboardSidebar() {
               </SidebarGroup>
             </ScrollArea>
           </SidebarContent>
-          <SidebarFooter className="p-4">
+          <SidebarFooter className="p-4 space-y-2">
             <SidebarSeparator />
-            <div className="flex items-center justify-between">
+            {session?.user && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <SidebarMenuButton
+                    asChild
+                    className="gap-2 justify-start w-full"
+                  >
+                    <div className="flex items-center gap-2 w-full">
+                      <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center flex-shrink-0">
+                        <User className="h-4 w-4 text-primary-foreground" />
+                      </div>
+                      <div className="flex-1 min-w-0 text-left">
+                        <p className="font-medium truncate">{session.user.name || session.user.email}</p>
+                        <p className="text-xs text-muted-foreground truncate">{session.user.email}</p>
+                      </div>
+                    </div>
+                  </SidebarMenuButton>
+                </TooltipTrigger>
+                <TooltipContent side="right" className="w-auto">
+                  <p>Signed in as {session.user.email}</p>
+                </TooltipContent>
+              </Tooltip>
+            )}
+            <div className="flex items-center justify-between pt-2">
               <p className="text-xs text-muted-foreground">
                 &copy; {new Date().getFullYear()} BizFlow
               </p>
+              {session && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8"
+                  onClick={() => signOut({ callbackUrl: '/login' })}
+                  aria-label="Sign out"
+                >
+                  <LogOut className="h-4 w-4" />
+                </Button>
+              )}
               <SidebarTrigger className="-ml-1" aria-label="Toggle sidebar" />
             </div>
           </SidebarFooter>
