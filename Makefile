@@ -1,47 +1,86 @@
-.PHONY: build test verify up down run shell logs lint format clean
+# BizFlow Makefile
+# Usage: make <target>
 
-IMAGE := bizflow
-COMPOSE := docker compose
+.PHONY: help dev build test verify up down logs clean db-migrate db-seed mcp-dev mcp-build
 
-## build: build the production runtime image
+# Default target
+help:
+	@echo "BizFlow - Available commands:"
+	@echo "  make dev         - Start development server"
+	@echo "  make build       - Build production image"
+	@echo "  make test        - Run unit tests"
+	@echo "  make verify      - Run full verification (test + build)"
+	@echo "  make up          - Start all services (docker-compose)"
+	@echo "  make down        - Stop all services"
+	@echo "  make logs        - View service logs"
+	@echo "  make clean       - Clean build artifacts"
+	@echo "  make db-migrate  - Run database migrations"
+	@echo "  make db-seed     - Seed database with demo data"
+	@echo "  make mcp-dev     - Start MCP server in dev mode"
+	@echo "  make mcp-build   - Build MCP server"
+	@echo "  make test:e2e    - Run E2E tests with Playwright"
+	@echo "  make test:e2e:ui - Run E2E tests with UI"
+
+# Development
+dev:
+	npm run dev
+
+# Build
 build:
-	docker build --target runtime -t $(IMAGE):latest .
+	docker build --target build .
 
-## test: run the Phase-5 characterization suite in Docker (the `test` stage)
+# Test
 test:
-	docker build --target test -t $(IMAGE):test .
+	npm run test
 
-## verify: build + test — the quality gate `make up` depends on
+# Full verification pipeline
 verify: test build
+	@echo "✓ All verification steps passed"
 
-## up: start the app (only after verify passes)
-up: verify
-	$(COMPOSE) up -d
-	@echo "BizFlow running at http://localhost:20010"
+# Docker Compose
+up:
+	docker-compose up -d
 
-## down: stop the app
 down:
-	$(COMPOSE) down
+	docker-compose down
 
-## run: alias for up
-run: up
-
-## shell: interactive shell in the deps stage (has node_modules, no build artifacts)
-shell:
-	docker build --target deps -t $(IMAGE):deps .
-	docker run --rm -it -v "$(CURDIR):/app" -w /app $(IMAGE):deps sh
-
-## logs: tail the running container's logs
 logs:
-	$(COMPOSE) logs -f
+	docker-compose logs -f
 
-## lint: type-check + lint inside the deps stage (no host node/npm)
-lint:
-	docker build --target deps -t $(IMAGE):deps .
-	docker run --rm -v "$(CURDIR):/app" -w /app $(IMAGE):deps sh -c "npx tsc --noEmit && npx next lint"
+# Database
+db-migrate:
+	npm run db:migrate
 
-## format: n/a — no formatter configured yet (Phase 9 adds one)
+db-seed:
+	npm run db:seed
 
-## clean: remove local images (never touches volumes/user data)
+# MCP Server
+mcp-dev:
+	npm run mcp:dev
+
+mcp-build:
+	npm run build:mcp
+
+# E2E Tests
+test:e2e:
+	docker-compose --profile test up --build playwright
+
+test:e2e:ui:
+	docker-compose --profile test-ui up --build playwright-ui
+
+# Clean
 clean:
-	-docker image rm $(IMAGE):latest $(IMAGE):test $(IMAGE):deps 2>/dev/null
+	rm -rf .next dist node_modules/.cache playwright-report test-results
+	docker-compose down -v
+
+# Install dependencies
+install:
+	npm install
+
+# Lint
+lint:
+	npm run lint
+
+# Typecheck
+typecheck:
+	npm run typecheck

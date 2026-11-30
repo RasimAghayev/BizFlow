@@ -1,16 +1,45 @@
 name: bizflow
 
 services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:16-alpine
+    container_name: bizflow-postgres
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=bizflow
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d bizflow"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # Main Application
   app:
     build:
       context: .
       target: runtime
+      args:
+        DATABASE_URL: postgresql://postgres:postgres@postgres:5432/bizflow
     image: bizflow:dev
+    container_name: bizflow-app
     ports:
       - "20010:3000"
     environment:
       - NODE_ENV=production
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/bizflow
       - GOOGLE_GENAI_API_KEY=${GOOGLE_GENAI_API_KEY:-}
+      - NEXTAUTH_SECRET=${NEXTAUTH_SECRET:-dev-secret-change-in-production}
+      - NEXTAUTH_URL=http://localhost:20010
+    depends_on:
+      postgres:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:3000/',r=>{process.exit(r.statusCode<500?0:1)}).on('error',()=>process.exit(1))"]
       interval: 30s
@@ -18,3 +47,79 @@ services:
       start_period: 10s
       retries: 3
     restart: unless-stopped
+
+  # Playwright E2E Tests
+  playwright:
+    build:
+      context: .
+      target: test
+      dockerfile: Dockerfile.playwright
+    image: bizflow-playwright:dev
+    container_name: bizflow-playwright
+    environment:
+      - NODE_ENV=test
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/bizflow
+      - PLAYWRIGHT_BASE_URL=http://app:3000
+      - PLAYWRIGHT_HEADLESS=true
+      - CI=true
+    depends_on:
+      app:
+        condition: service_healthy
+    volumes:
+      - playwright-report:/app/playwright-report
+      - test-results:/app/test-results
+    profiles:
+      - test
+    command: npx playwright test --reporter=html
+
+  # Playwright with UI (headed mode for debugging)
+  playwright-ui:
+    build:
+      context: .
+      target: test
+      dockerfile: Dockerfile.playwright
+    image: bizflow-playwright:dev
+    container_name: bizflow-playwright-ui
+    environment:
+      - NODE_ENV=test
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/bizflow
+      - PLAYWRIGHT_BASE_URL=http://app:3000
+      - PLAYWRIGHT_HEADLESS=false
+      - CI=false
+    depends_on:
+      app:
+        condition: service_healthy
+    volumes:
+      - playwright-report:/app/playwright-report
+      - test-results:/app/test-results
+    profiles:
+      - test-ui
+    command: npx playwright test --headed --ui --port=9323
+
+  # MCP (Model Context Protocol) Server
+  mcp:
+    build:
+      context: .
+      target: build
+      dockerfile: Dockerfile.mcp
+    image: bizflow-mcp:dev
+    container_name: bizflow-mcp
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/bizflow
+      - GOOGLE_GENAI_API_KEY=${GOOGLE_GENAI_API_KEY:-}
+      - MCP_TRANSPORT=stdio
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - mcp-config:/app/.mcp
+    profiles:
+      - mcp
+    command: node dist/mcp/server.js
+
+volumes:
+  postgres_data:
+  playwright-report:
+  test-results:
+  mcp-config:
