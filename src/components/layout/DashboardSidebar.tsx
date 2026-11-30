@@ -32,6 +32,7 @@ import {
   ChevronRight,
   LogOut,
   User,
+  Target,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -57,6 +58,11 @@ const navigationItems = [
     title: 'Expenses',
     href: '/dashboard/expenses',
     icon: ListChecks,
+  },
+  {
+    title: 'Budgets',
+    href: '/dashboard/budgets',
+    icon: Target,
   },
   {
     title: 'Analytics',
