@@ -22,11 +22,14 @@ export const budgetPeriodEnum = pgEnum('budget_period', ['weekly', 'monthly', 'q
 
 export const recurringFrequencyEnum = pgEnum('recurring_frequency', ['daily', 'weekly', 'monthly', 'quarterly', 'yearly']);
 
+export const userRoleEnum = pgEnum('user_role', ['owner', 'accountant', 'viewer']);
+
 export const users = pgTable('users', {
   id: uuid('id').primaryKey().defaultRandom(),
   email: text('email').notNull().unique(),
   name: text('name'),
   passwordHash: text('password_hash').notNull(),
+  role: userRoleEnum('role').default('viewer').notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });

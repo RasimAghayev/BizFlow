@@ -7,19 +7,21 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Mail, Github, Chrome } from 'lucide-react';
 
 export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get('callbackUrl') || '/dashboard';
+  const error = searchParams.get('error');
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleCredentialsSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
 
@@ -52,6 +54,18 @@ export default function LoginPage() {
     }
   };
 
+  const handleOAuthSignIn = (provider: 'google' | 'github') => {
+    signIn(provider, { callbackUrl });
+  };
+
+  if (error) {
+    toast({
+      title: 'Error',
+      description: error === 'unauthorized' ? 'You do not have permission to access this page' : 'Authentication failed',
+      variant: 'destructive',
+    });
+  }
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-background px-4">
       <Card className="w-full max-w-md">
@@ -60,18 +74,49 @@ export default function LoginPage() {
           <CardDescription className="text-center">Sign in to your account</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <form onSubmit={handleSubmit} className="space-y-4">
+          {/* OAuth Buttons */}
+          <div className="space-y-2">
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={() => handleOAuthSignIn('google')}
+              disabled={isLoading}
+            >
+              <Chrome className="h-4 w-4 mr-2" />
+              Continue with Google
+            </Button>
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={() => handleOAuthSignIn('github')}
+              disabled={isLoading}
+            >
+              <Github className="h-4 w-4 mr-2" />
+              Continue with GitHub
+            </Button>
+          </div>
+
+          <Divider className="relative">
+            <span className="relative bg-background px-2 text-xs text-muted-foreground">or</span>
+          </Divider>
+
+          {/* Credentials Form */}
+          <form onSubmit={handleCredentialsSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                required
-                disabled={isLoading}
-              />
+              <div className="relative">
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  id="email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  required
+                  disabled={isLoading}
+                  className="pl-10"
+                />
+              </div>
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">Password</Label>
@@ -97,9 +142,15 @@ export default function LoginPage() {
             </Button>
           </form>
         </CardContent>
-        <CardFooter className="flex justify-center">
+        <CardFooter className="flex flex-col items-center space-y-2">
           <p className="text-sm text-muted-foreground">
             Demo: demo@bizflow.com / password123
+          </p>
+          <p className="text-sm text-muted-foreground">
+            Don't have an account?{' '}
+            <a href="/register" className="text-primary hover:underline">
+              Sign up
+            </a>
           </p>
         </CardFooter>
       </Card>

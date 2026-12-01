@@ -33,6 +33,11 @@ import {
   LogOut,
   User,
   Target,
+  Shield,
+  Briefcase,
+  Eye,
+  Repeat,
+  RotateCcw,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -65,6 +70,11 @@ const navigationItems = [
     icon: Target,
   },
   {
+    title: 'Recurring',
+    href: '/dashboard/recurring',
+    icon: Repeat,
+  },
+  {
     title: 'Analytics',
     href: '/dashboard/analytics',
     icon: BarChart2,
@@ -88,6 +98,25 @@ export function DashboardSidebar() {
   const pathname = usePathname();
   const { state } = useSidebar();
   const { data: session } = useSession();
+
+  const getRoleBadge = (role: string) => {
+    switch (role) {
+      case 'owner':
+        return (
+          <Shield className="h-3 w-3 text-yellow-500" />
+        );
+      case 'accountant':
+        return (
+          <Briefcase className="h-3 w-3 text-blue-500" />
+        );
+      case 'viewer':
+        return (
+          <Eye className="h-3 w-3 text-gray-500" />
+        );
+      default:
+        return null;
+    }
+  };
 
   return (
     <SidebarProvider defaultOpen>
@@ -189,7 +218,10 @@ export function DashboardSidebar() {
                         <User className="h-4 w-4 text-primary-foreground" />
                       </div>
                       <div className="flex-1 min-w-0 text-left">
-                        <p className="font-medium truncate">{session.user.name || session.user.email}</p>
+                        <div className="flex items-center gap-1">
+                          <p className="font-medium truncate">{session.user.name || session.user.email}</p>
+                          {getRoleBadge((session.user as any).role)}
+                        </div>
                         <p className="text-xs text-muted-foreground truncate">{session.user.email}</p>
                       </div>
                     </div>

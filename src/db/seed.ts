@@ -14,6 +14,7 @@ async function seed() {
       email: 'demo@bizflow.com',
       name: 'Demo User',
       passwordHash,
+      role: 'owner',
     })
     .onConflictDoNothing()
     .returning();
