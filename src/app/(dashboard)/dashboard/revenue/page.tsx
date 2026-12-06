@@ -22,11 +22,6 @@ interface Transaction {
   amount: number;
 }
 
-export const metadata = {
-  title: 'Revenue',
-  description: 'Track and manage your revenue',
-};
-
 export default function RevenuePage() {
   const { data: session } = useSession();
   const { toast } = useToast();
@@ -48,7 +43,7 @@ export default function RevenuePage() {
         .filter(t => t.type === 'income')
         .map(t => ({
           id: t.id,
-          date: t.date.toISOString().split('T')[0],
+          date: t.date.split('T')[0],
           description: t.description || '',
           category: t.category,
           amount: Number(t.amount),

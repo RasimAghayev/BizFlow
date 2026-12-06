@@ -1,4 +1,4 @@
-import { ai } from './ai-instance';
+import { ai } from '../ai-instance';
 import { z } from 'zod';
 
 const categorizeInput = z.object({
@@ -29,8 +29,8 @@ const categorizeOutput = z.object({
 export const categorizeTransactionFlow = ai.defineFlow(
   {
     name: 'categorizeTransaction',
-    inputSchema: categorizeInput,
-    outputSchema: categorizeOutput,
+    inputSchema: categorizeInput as any,
+    outputSchema: categorizeOutput as any,
   },
   async (input) => {
     const { description, amount } = input;
@@ -65,7 +65,7 @@ Return ONLY a JSON object with:
 
     const { output } = await ai.generate({
       prompt,
-      output: { schema: categorizeOutput },
+      output: { schema: categorizeOutput as any },
       config: { temperature: 0.1 },
     });
 

@@ -8,16 +8,25 @@ import { Plus, Download, Filter, Search, Edit, Trash2, RotateCcw, Loader2, Toggl
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { format, formatCurrency } from 'date-fns';
+import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { getRecurringTransactions, getUpcomingRecurringTransactions, deleteRecurringTransaction, toggleRecurringTransaction, processDueRecurringTransactions, type RecurringTransaction } from '@/app/actions/recurring-transactions';
 import { useToast } from '@/hooks/use-toast';
 import { RecurringTransactionForm } from '@/components/forms/RecurringTransactionForm';
 
-export const metadata = {
-  title: 'Recurring Transactions',
-  description: 'Manage your recurring income and expenses',
-};
+function mapToFormData(transaction: RecurringTransaction) {
+  return {
+    id: transaction.id,
+    type: transaction.type,
+    category: transaction.category,
+    amount: transaction.amount,
+    description: transaction.description ?? undefined,
+    frequency: transaction.frequency,
+    startDate: transaction.startDate,
+    endDate: transaction.endDate ?? undefined,
+    isActive: transaction.isActive,
+  };
+}
 
 export default function RecurringPage() {
   const { data: session } = useSession();
@@ -184,7 +193,7 @@ export default function RecurringPage() {
                     </TableCell>
                     <TableCell className="capitalize">{item.category.replace('_', ' ')}</TableCell>
                     <TableCell className="text-right font-mono font-medium">
-                      {item.type === 'income' ? '+' : '-'}{formatCurrency(Number(item.amount), { currency: 'USD' })}
+                      {item.type === 'income' ? '+' : '-'}{new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(item.amount))}
                     </TableCell>
                     <TableCell className="capitalize">{item.frequency}</TableCell>
                     <TableCell>{item.description || '-'}</TableCell>
@@ -250,7 +259,7 @@ export default function RecurringPage() {
                     </TableCell>
                     <TableCell className="capitalize">{item.category.replace('_', ' ')}</TableCell>
                     <TableCell className="text-right font-mono font-medium">
-                      {item.type === 'income' ? '+' : '-'}{formatCurrency(Number(item.amount), { currency: 'USD' })}
+                      {item.type === 'income' ? '+' : '-'}{new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(item.amount))}
                     </TableCell>
                     <TableCell className="capitalize">{item.frequency}</TableCell>
                     <TableCell>{format(new Date(item.startDate), 'MMM d, yyyy')}</TableCell>
@@ -306,7 +315,7 @@ export default function RecurringPage() {
               </CardHeader>
               <CardContent>
                 <RecurringTransactionForm
-                  initialData={editingTransaction}
+                  initialData={editingTransaction ? mapToFormData(editingTransaction) : undefined}
                   onSuccess={handleFormSuccess}
                   onCancel={() => { setShowForm(false); setEditingTransaction(null); }}
                 />

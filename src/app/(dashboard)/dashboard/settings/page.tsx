@@ -12,11 +12,6 @@ import { useToast } from '@/hooks/use-toast';
 import { Loader2, User, Lock, Bell, Palette, Database, Shield, Trash2 } from 'lucide-react';
 import { signOut } from 'next-auth/react';
 
-export const metadata = {
-  title: 'Settings',
-  description: 'Manage your account and preferences',
-};
-
 export default function SettingsPage() {
   const { data: session, update } = useSession();
   const { toast } = useToast();

@@ -9,11 +9,6 @@ import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 
-export const metadata = {
-  title: 'Calendar',
-  description: 'Manage your appointments and schedule',
-};
-
 export default function CalendarPage() {
   const { data: session } = useSession();
   const { toast } = useToast();

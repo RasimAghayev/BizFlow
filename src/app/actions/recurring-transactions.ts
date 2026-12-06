@@ -1,7 +1,7 @@
 'use server';
 
 import { db } from '@/db';
-import { recurringTransactions, transactions } from '@/db/schema';
+import { recurringTransactions, transactions, type RecurringTransaction } from '@/db/schema';
 import { eq, and, gte, lte, sql, desc } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
@@ -13,6 +13,8 @@ import {
   type UpdateRecurringTransactionInput,
   type RecurringTransactionFilter,
 } from '@/lib/validations/recurring-transaction';
+
+export type { RecurringTransaction } from '@/db/schema';
 
 function calculateNextOccurrence(startDate: string, frequency: string): string {
   const date = new Date(startDate);
