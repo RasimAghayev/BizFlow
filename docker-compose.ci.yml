@@ -1,0 +1,46 @@
+# CI-specific Docker Compose overrides
+# Usage: docker-compose -f docker-compose.yml -f docker-compose.ci.yml up
+
+services:
+  postgres:
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d bizflow"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build:
+      target: runtime
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/bizflow
+      - NEXTAUTH_SECRET=ci-test-secret
+      - NEXTAUTH_URL=http://localhost:20010
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:3000/',r=>{process.exit(r.statusCode<500?0:1)}).on('error',()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 5s
+      retries: 10
+
+  playwright:
+    build:
+      target: test
+      dockerfile: Dockerfile.playwright
+    environment:
+      - NODE_ENV=test
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/bizflow
+      - PLAYWRIGHT_BASE_URL=http://app:3000
+      - PLAYWRIGHT_HEADLESS=true
+      - CI=true
+    command: npx playwright test --reporter=html
+
+  mcp:
+    build:
+      target: mcp-build
+      dockerfile: Dockerfile.mcp
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/bizflow
+      - MCP_TRANSPORT=stdio
