@@ -1,0 +1,34 @@
+# syntax=docker/dockerfile:1.7
+
+# MCP Server build
+FROM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS base
+WORKDIR /app
+RUN apk add --no-cache libc6-compat
+
+# ---- deps: install dependencies ----
+FROM base AS deps
+COPY package.json package-lock.json* ./
+RUN --mount=type=cache,target=/root/.npm \
+    npm install
+
+# ---- build: compile TypeScript ----
+FROM deps AS build
+COPY . .
+RUN npm run build
+
+# ---- runtime: MCP server ----
+FROM base AS runtime
+WORKDIR /app
+ENV NODE_ENV=production
+
+RUN addgroup -g 1001 -S nodejs \
+ && adduser -S nextjs -u 1001 -G nodejs
+
+# Copy only necessary files for MCP server
+COPY --from=build --chown=nextjs:nodejs /app/dist/mcp ./dist/mcp
+COPY --from=build --chown=nextjs:nodejs /app/node_modules ./node_modules
+COPY --from=build --chown=nextjs:nodejs /app/package.json ./
+
+USER nextjs
+
+ENTRYPOINT ["node", "dist/mcp/server.js"]
