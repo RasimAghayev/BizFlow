@@ -1,0 +1,32 @@
+# syntax=docker/dockerfile:1.7
+
+# Playwright test stage with browser dependencies
+FROM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS base
+WORKDIR /app
+RUN apk add --no-cache libc6-compat
+
+# Install Playwright browser dependencies
+RUN apk add --no-cache \
+    chromium \
+    nss \
+    freetype \
+    harfbuzz \
+    ca-certificates \
+    ttf-freefont \
+    font-noto-emoji \
+    && rm -rf /var/cache/apk/*
+
+# Set Playwright to use system Chromium
+ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 \
+    PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium-browser
+
+# ---- deps: install dependencies ----
+FROM base AS deps
+COPY package.json package-lock.json* ./
+RUN --mount=type=cache,target=/root/.npm \
+    npm install
+
+# ---- test: copy source and install Playwright browsers ----
+FROM deps AS test
+COPY . .
+RUN npx playwright install --with-deps chromium
