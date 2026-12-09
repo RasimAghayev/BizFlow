@@ -50,3 +50,9 @@ next-env.d.ts
 *.swp
 *.swo
 *~
+
+# Repo standards: secrets and IDE artifacts (CLAUDE.md)
+*.key
+id_rsa*
+id_ed25519*
+
