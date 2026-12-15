@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Mail, Github, Chrome } from 'lucide-react';
+import { Loader2, Mail, Globe } from 'lucide-react';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -82,7 +82,7 @@ export default function LoginPage() {
               onClick={() => handleOAuthSignIn('google')}
               disabled={isLoading}
             >
-              <Chrome className="h-4 w-4 mr-2" />
+              <Globe className="h-4 w-4 mr-2" />
               Continue with Google
             </Button>
             <Button
@@ -91,14 +91,13 @@ export default function LoginPage() {
               onClick={() => handleOAuthSignIn('github')}
               disabled={isLoading}
             >
-              <Github className="h-4 w-4 mr-2" />
               Continue with GitHub
             </Button>
           </div>
 
-          <Divider className="relative">
+          <Separator className="relative">
             <span className="relative bg-background px-2 text-xs text-muted-foreground">or</span>
-          </Divider>
+          </Separator>
 
           {/* Credentials Form */}
           <form onSubmit={handleCredentialsSubmit} className="space-y-4">

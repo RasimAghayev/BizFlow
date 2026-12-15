@@ -27,13 +27,13 @@ const budgetSuggestionOutput = z.object({
 export const suggestBudgetsFlow = ai.defineFlow(
   {
     name: 'suggestBudgets',
-    inputSchema: budgetSuggestionInput,
-    outputSchema: budgetSuggestionOutput,
+    inputSchema: budgetSuggestionInput as any,
+    outputSchema: budgetSuggestionOutput as any,
   },
   async (input) => {
     const { income, expenses, currentBudgets = [], goals } = input;
 
-    const totalExpenses = Object.values(expenses).reduce((sum, val) => sum + val, 0);
+    const totalExpenses = Object.values(expenses as Record<string, number>).reduce((sum: number, val: number) => sum + val, 0);
     const disposableIncome = income - totalExpenses;
 
     const prompt = `You are a financial advisor helping a user create budgets based on their income and spending patterns.
@@ -74,7 +74,7 @@ Return ONLY a JSON object with:
 
     const { output } = await ai.generate({
       prompt,
-      output: { schema: budgetSuggestionOutput },
+      output: { schema: budgetSuggestionOutput as any },
       config: { temperature: 0.2 },
     });
 

@@ -10,7 +10,7 @@ import { Plus, Download, Filter, Search, Edit, Trash2, AlertTriangle, Target, Lo
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { format, formatCurrency } from 'date-fns';
+import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { getBudgets, getBudgetVsActual, deleteBudget, type Budget } from '@/app/actions/budgets';
 import { useToast } from '@/hooks/use-toast';
@@ -25,11 +25,6 @@ interface BudgetProgress {
   isAlert: boolean;
   alertThreshold: number;
 }
-
-export const metadata = {
-  title: 'Budgets',
-  description: 'Manage your budgets and track spending',
-};
 
 export default function BudgetsPage() {
   const { data: session } = useSession();
@@ -150,10 +145,10 @@ export default function BudgetsPage() {
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">{p.category}</p>
                   <p className="text-2xl font-bold text-primary mt-1">
-                    {formatCurrency(p.spent, { currency: 'USD' })}
+                    {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(p.spent)}
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    of {formatCurrency(p.budgeted, { currency: 'USD' })} budgeted
+                    of {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(p.budgeted)} budgeted
                   </p>
                 </div>
                 <div className="text-right">
@@ -263,13 +258,13 @@ export default function BudgetsPage() {
                         </span>
                       </TableCell>
                       <TableCell className="font-mono font-medium">
-                        {formatCurrency(Number(budget.amount), { currency: 'USD' })}
+                        {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(budget.amount))}
                       </TableCell>
                       <TableCell className="font-mono font-medium text-red-600 dark:text-red-400">
-                        {prog ? formatCurrency(prog.spent, { currency: 'USD' }) : '$0.00'}
+                        {prog ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(prog.spent) : '$0.00'}
                       </TableCell>
                       <TableCell className="font-mono font-medium">
-                        {prog ? formatCurrency(prog.remaining, { currency: 'USD' }) : formatCurrency(Number(budget.amount), { currency: 'USD' })}
+                        {prog ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(prog.remaining) : new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(budget.amount))}
                       </TableCell>
                       <TableCell>
                         {prog ? (
@@ -354,7 +349,7 @@ export default function BudgetsPage() {
               <CardContent>
                 <BudgetForm
                   type={editingBudget ? 'edit' : 'create'}
-                  initialData={editingBudget ? { ...editingBudget, id: editingBudget.id } : undefined}
+                  initialData={editingBudget ? { category: editingBudget.category, amount: editingBudget.amount, period: editingBudget.period, startDate: editingBudget.startDate, endDate: editingBudget.endDate ?? undefined, alertThreshold: editingBudget.alertThreshold ?? '80', id: editingBudget.id } : undefined}
                   onSuccess={handleFormSuccess}
                   onCancel={() => { setShowForm(false); setEditingBudget(null); }}
                 />
