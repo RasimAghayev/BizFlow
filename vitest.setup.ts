@@ -67,7 +67,9 @@ vi.mock('next/navigation', () => ({
 }));
 
 // Mock lucide-react icons
-vi.mock('lucide-react', () => {
+vi.mock('lucide-react', async () => {
+  // vi.mock factories are hoisted above imports, so React is loaded here.
+  const React = await vi.importActual<typeof import('react')>('react');
   const icons = [
     'LayoutDashboard', 'Calendar', 'Wallet', 'ListChecks', 'BarChart2',
     'Settings', 'HelpCircle', 'ChevronLeft', 'ChevronRight', 'LogOut',
@@ -79,11 +81,12 @@ vi.mock('lucide-react', () => {
   ];
   
   const mockComponents = icons.reduce((acc, name) => {
-    acc[name] = ({ className, ...props }: any) => (
-      <svg className={className} {...props} data-testid={`icon-${name.toLowerCase()}`} />
-    );
+    // This is a .ts file, so no JSX: build the element with React.createElement.
+    // TODO: justify any — icon props are arbitrary SVG attributes in tests.
+    acc[name] = ({ className, ...props }: any) =>
+      React.createElement('svg', { className, ...props, 'data-testid': `icon-${name.toLowerCase()}` });
     return acc;
-  }, {} as Record<string, React.ComponentType<any>>);
+  }, {} as Record<string, import('react').ComponentType<any>>);
   
   return mockComponents;
 });
