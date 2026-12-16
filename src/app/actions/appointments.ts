@@ -2,6 +2,8 @@
 
 import { db } from '@/db';
 import { appointments, type NewAppointment, type Appointment } from '@/db/schema';
+
+export type { Appointment } from '@/db/schema';
 import { eq, desc, and, gte, lte } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
@@ -23,10 +25,10 @@ export async function getAppointments(
     const conditions = [eq(appointments.userId, userId)];
     
     if (startDate) {
-      conditions.push(gte(appointments.startTime, startDate));
+      conditions.push(gte(appointments.startTime, new Date(startDate)));
     }
     if (endDate) {
-      conditions.push(lte(appointments.startTime, endDate));
+      conditions.push(lte(appointments.startTime, new Date(endDate)));
     }
 
     return await db
@@ -59,7 +61,7 @@ export async function createAppointment(userId: string, data: NewAppointment): P
     const validated = appointmentSchema.parse(data);
     const result = await db
       .insert(appointments)
-      .values({ ...validated, userId })
+      .values({ ...validated, userId, startTime: new Date(validated.startTime), endTime: new Date(validated.endTime) })
       .returning();
     
     revalidatePath('/dashboard/calendar');
@@ -69,7 +71,7 @@ export async function createAppointment(userId: string, data: NewAppointment): P
   } catch (error) {
     console.error('Error creating appointment:', error);
     if (error instanceof z.ZodError) {
-      throw new Error(`Validation error: ${error.errors.map(e => e.message).join(', ')}`);
+      throw new Error(`Validation error: ${error.issues.map(e => e.message).join(', ')}`);
     }
     throw new Error('Failed to create appointment');
   }
@@ -82,9 +84,12 @@ export async function updateAppointment(
 ): Promise<Appointment | null> {
   try {
     const validated = appointmentSchema.partial().parse(data);
+    const updateData = { ...validated, updatedAt: new Date() } as { startTime?: Date; endTime?: Date; updatedAt: Date; title?: string; description?: string; allDay?: boolean };
+    if (validated.startTime) updateData.startTime = new Date(validated.startTime);
+    if (validated.endTime) updateData.endTime = new Date(validated.endTime);
     const result = await db
       .update(appointments)
-      .set({ ...validated, updatedAt: new Date() })
+      .set(updateData)
       .where(and(eq(appointments.id, id), eq(appointments.userId, userId)))
       .returning();
     
@@ -95,7 +100,7 @@ export async function updateAppointment(
   } catch (error) {
     console.error('Error updating appointment:', error);
     if (error instanceof z.ZodError) {
-      throw new Error(`Validation error: ${error.errors.map(e => e.message).join(', ')}`);
+      throw new Error(`Validation error: ${error.issues.map(e => e.message).join(', ')}`);
     }
     throw new Error('Failed to update appointment');
   }
@@ -120,8 +125,8 @@ export async function deleteAppointment(id: string, userId: string): Promise<boo
 
 export async function getAppointmentsForDate(userId: string, date: string): Promise<Appointment[]> {
   try {
-    const startOfDay = `${date}T00:00:00.000Z`;
-    const endOfDay = `${date}T23:59:59.999Z`;
+    const startOfDay = new Date(`${date}T00:00:00.000Z`);
+    const endOfDay = new Date(`${date}T23:59:59.999Z`);
 
     return await db
       .select()

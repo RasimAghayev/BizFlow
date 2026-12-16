@@ -13,11 +13,12 @@ import {
   type UpdateBudgetInput,
   type BudgetFilter,
 } from '@/lib/validations/budget';
+export type { Budget } from '@/db/schema';
 
 export async function getBudgets(userId: string, filters?: BudgetFilter) {
   try {
     const validated = budgetFilterSchema.parse(filters || {});
-    const conditions = [eq(budgets.userId, userId)];
+    const conditions: any[] = [eq(budgets.userId, userId)];
 
     if (validated.category) {
       conditions.push(eq(budgets.category, validated.category as any));
@@ -49,7 +50,7 @@ export async function getBudgets(userId: string, filters?: BudgetFilter) {
   } catch (error) {
     console.error('Error fetching budgets:', error);
     if (error instanceof z.ZodError) {
-      throw new Error(`Validation error: ${error.errors.map(e => e.message).join(', ')}`);
+      throw new Error(`Validation error: ${error.issues.map(e => e.message).join(', ')}`);
     }
     throw new Error('Failed to fetch budgets');
   }
@@ -104,7 +105,7 @@ export async function createBudget(userId: string, data: CreateBudgetInput) {
   } catch (error) {
     console.error('Error creating budget:', error);
     if (error instanceof z.ZodError) {
-      throw new Error(`Validation error: ${error.errors.map(e => e.message).join(', ')}`);
+      throw new Error(`Validation error: ${error.issues.map(e => e.message).join(', ')}`);
     }
     throw error;
   }
@@ -127,7 +128,7 @@ export async function updateBudget(id: string, userId: string, data: UpdateBudge
   } catch (error) {
     console.error('Error updating budget:', error);
     if (error instanceof z.ZodError) {
-      throw new Error(`Validation error: ${error.errors.map(e => e.message).join(', ')}`);
+      throw new Error(`Validation error: ${error.issues.map(e => e.message).join(', ')}`);
     }
     throw new Error('Failed to update budget');
   }
