@@ -95,9 +95,11 @@ export default function LoginPage() {
             </Button>
           </div>
 
-          <Separator className="relative">
-            <span className="relative bg-background px-2 text-xs text-muted-foreground">or</span>
-          </Separator>
+          <div className="relative flex items-center">
+            <Separator className="flex-1" />
+            <span className="px-2 text-xs text-muted-foreground">or</span>
+            <Separator className="flex-1" />
+          </div>
 
           {/* Credentials Form */}
           <form onSubmit={handleCredentialsSubmit} className="space-y-4">
